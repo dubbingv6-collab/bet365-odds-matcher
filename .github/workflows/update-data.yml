@@ -1,0 +1,34 @@
+name: Refresh Football-Data database
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - name: Update historical database
+        run: python scripts/update_data.py
+      - name: Commit database if changed
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f data/odds_matcher.sqlite3
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh Football-Data historical database'
+            git push
+          else
+            echo 'No database changes.'
+          fi
